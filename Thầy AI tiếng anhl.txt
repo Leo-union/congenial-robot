@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polyglot AI Professor</title>
+    <!-- Tailwind CSS cho Giao diện -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome cho Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Tùy chỉnh thanh cuộn cho đẹp hơn */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .typing-dot { animation: typing 1.4s infinite ease-in-out both; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-[#f0f4f8] font-sans text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Header (Chuyển đổi ngôn ngữ) -->
+    <div class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50 shrink-0">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+            <div class="flex items-center text-indigo-600 font-bold text-lg">
+                <i class="fa-solid fa-globe mr-2 text-xl"></i>
+                Polyglot AI
+            </div>
+            
+            <div class="flex bg-gray-100 rounded-lg p-1">
+                <button id="btn-lang-vi" onclick="setUiLang('vi')" class="px-3 py-1 text-sm font-medium rounded-md transition-all bg-white text-indigo-600 shadow-sm">
+                    Tiếng Việt
+                </button>
+                <button id="btn-lang-en" onclick="setUiLang('en')" class="px-3 py-1 text-sm font-medium rounded-md transition-all text-gray-500 hover:text-gray-700">
+                    English
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Màn hình Cài đặt (Setup View) -->
+    <div id="setup-view" class="flex-1 w-full max-w-3xl mx-auto mt-8 md:mt-12 p-6 md:p-10 bg-white md:rounded-3xl shadow-xl border border-gray-100">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-indigo-50 text-indigo-600 rounded-full mb-4 ring-8 ring-indigo-50/50">
+                <i class="fa-solid fa-language text-4xl"></i>
+            </div>
+            <h1 id="ui-title" class="text-3xl font-extrabold text-gray-900 mb-2">Giáo Sư Ngôn Ngữ AI</h1>
+            <p id="ui-subtitle" class="text-gray-500">Làm chủ 4 Kỹ năng: Nghe, Nói, Đọc, và Viết</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="space-y-5">
+                <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fa-regular fa-user mr-2 text-indigo-500"></i> <span id="ui-nativeLang">Ngôn ngữ mẹ đẻ của bạn</span>
+                    </label>
+                    <select id="config-native" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+                <div class="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100">
+                    <label class="flex items-center text-sm font-semibold text-indigo-900 mb-2">
+                        <i class="fa-regular fa-message mr-2 text-indigo-500"></i> <span id="ui-targetLang">Ngôn ngữ bạn muốn học</span>
+                    </label>
+                    <select id="config-target" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+            </div>
+            <div class="space-y-5">
+                <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fa-solid fa-award mr-2 text-emerald-500"></i> <span id="ui-level">Mục tiêu trình độ</span>
+                    </label>
+                    <select id="config-level" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                </div>
+                <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fa-solid fa-briefcase mr-2 text-amber-500"></i> <span id="ui-topic">Chủ đề hội thoại</span>
+                    </label>
+                    <select id="config-topic" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-amber-500"></select>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHẦN NHẬP API KEY -->
+        <div class="mb-8 p-4 bg-indigo-50 border border-indigo-100 rounded-2xl">
+            <label class="flex items-center text-sm font-semibold text-indigo-900 mb-2">
+                <i class="fa-solid fa-key mr-2 text-indigo-500"></i> <span id="ui-apiKeyLabel">Khóa API Gemini (Bắt buộc)</span>
+            </label>
+            <input type="password" id="api-key-input" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nhập API Key của bạn (bắt đầu bằng AIzaSy...)">
+            <p class="text-xs text-indigo-600 mt-2">
+                <span id="ui-apiKeyHelp">Bạn cần có API Key miễn phí từ Google để phần mềm hoạt động. Lấy tại:</span> 
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" class="font-bold underline hover:text-indigo-800">Google AI Studio</a>
+            </p>
+        </div>
+
+        <button onclick="startChat()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-2xl shadow-lg transition-all flex items-center justify-center text-lg active:scale-95">
+            <i class="fa-solid fa-robot mr-3 text-xl"></i> <span id="ui-startBtn">Bắt đầu Buổi học</span>
+        </button>
+
+        <div class="mt-6 flex flex-wrap justify-center gap-4 text-xs text-gray-500 font-medium">
+            <span class="flex items-center bg-gray-100 px-3 py-1.5 rounded-full"><i class="fa-solid fa-volume-high mr-1.5 text-blue-500"></i> <span id="ui-skill-list">Luyện Nghe</span></span>
+            <span class="flex items-center bg-gray-100 px-3 py-1.5 rounded-full"><i class="fa-solid fa-microphone mr-1.5 text-red-500"></i> <span id="ui-skill-speak">Luyện Nói</span></span>
+            <span class="flex items-center bg-gray-100 px-3 py-1.5 rounded-full"><i class="fa-solid fa-book-open mr-1.5 text-amber-500"></i> <span id="ui-skill-read">Luyện Đọc</span></span>
+            <span class="flex items-center bg-gray-100 px-3 py-1.5 rounded-full"><i class="fa-solid fa-pencil mr-1.5 text-emerald-500"></i> <span id="ui-skill-write">Luyện Viết</span></span>
+        </div>
+    </div>
+
+    <!-- Màn hình Chat (Chat View) -->
+    <div id="chat-view" class="hidden flex-col h-[calc(100vh-64px)] w-full max-w-4xl mx-auto bg-gray-50 shadow-2xl relative">
+        <!-- Header Chat -->
+        <div class="bg-white border-b border-gray-200 px-4 sm:px-6 py-4 flex items-center justify-between shrink-0 z-10 sticky top-0">
+            <div class="flex items-center overflow-hidden">
+                <div class="bg-indigo-100 p-2 text-indigo-600 rounded-xl mr-3 sm:mr-4 shrink-0">
+                    <i class="fa-solid fa-robot text-xl"></i>
+                </div>
+                <div class="truncate">
+                    <h2 class="text-base sm:text-lg font-bold text-gray-800 leading-tight truncate">AI Professor</h2>
+                    <p class="text-[10px] sm:text-xs font-medium text-gray-500 flex items-center gap-2 mt-1 truncate">
+                        <span id="chat-header-lang" class="bg-gray-100 px-2 py-0.5 rounded truncate"></span>
+                        <span id="chat-header-level" class="bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded truncate hidden sm:inline"></span>
+                    </p>
+                </div>
+            </div>
+            <button onclick="stopChat()" class="text-gray-400 hover:text-red-500 p-2 rounded-lg hover:bg-red-50 flex flex-col items-center shrink-0 ml-2">
+                <i class="fa-solid fa-gear mb-1"></i>
+                <span id="ui-endBtn" class="text-[10px] font-bold uppercase">Kết thúc</span>
+            </button>
+        </div>
+
+        <!-- Khu vực hiển thị tin nhắn -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 scroll-smooth bg-[#f8fafc]">
+            <!-- Tin nhắn sẽ được thêm bằng Javascript vào đây -->
+        </div>
+
+        <!-- Báo hiệu đang gõ -->
+        <div id="typing-indicator" class="hidden px-4 sm:px-6 pb-4 bg-[#f8fafc]">
+            <div class="flex justify-start">
+                <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white mr-3 shrink-0 mt-1"><i class="fa-solid fa-robot text-xs"></i></div>
+                <div class="bg-white border border-gray-100 rounded-2xl rounded-tl-none p-4 shadow-sm flex items-center space-x-1">
+                    <div class="w-2 h-2 bg-indigo-400 rounded-full typing-dot"></div>
+                    <div class="w-2 h-2 bg-indigo-400 rounded-full typing-dot"></div>
+                    <div class="w-2 h-2 bg-indigo-400 rounded-full typing-dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Báo lỗi -->
+        <div id="error-container" class="hidden px-4 sm:px-6 pb-2">
+            <div class="flex justify-center">
+                <div class="bg-red-50 text-red-600 px-4 py-3 rounded-xl flex items-center shadow-sm text-sm">
+                    <i class="fa-solid fa-circle-exclamation mr-2"></i> <span id="error-text"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Khu vực nhập liệu -->
+        <div class="bg-white border-t border-gray-200 p-3 sm:p-4 shrink-0 pb-safe">
+            <form id="chat-form" class="max-w-4xl mx-auto flex items-end gap-2" onsubmit="handleSendMessage(event)">
+                <button type="button" id="btn-mic" onclick="toggleListening()" class="p-3 sm:p-4 rounded-full transition-all shrink-0 mb-1 bg-gray-100 text-gray-500 hover:bg-gray-200" title="Speak">
+                    <i id="icon-mic" class="fa-solid fa-microphone-lines text-lg sm:text-xl"></i>
+                </button>
+                
+                <div class="flex-1 relative">
+                    <textarea id="chat-input" rows="1" class="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-4 pr-4 py-3 sm:py-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none shadow-inner" onkeydown="handleEnter(event)"></textarea>
+                </div>
+                
+                <button type="submit" id="btn-send" class="shrink-0 p-3 sm:p-4 rounded-2xl flex items-center justify-center transition-all bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95">
+                    <i class="fa-solid fa-paper-plane text-lg sm:text-xl"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- CẤU HÌNH DỮ LIỆU ---
+        const LANGUAGES = [
+            { id: 'vi', en: 'Vietnamese', vi: 'Tiếng Việt', code: 'vi-VN' },
+            { id: 'en', en: 'English', vi: 'Tiếng Anh', code: 'en-US' },
+            { id: 'zh', en: 'Chinese', vi: 'Tiếng Trung', code: 'zh-CN' },
+            { id: 'ja', en: 'Japanese', vi: 'Tiếng Nhật', code: 'ja-JP' },
+            { id: 'de', en: 'German', vi: 'Tiếng Đức', code: 'de-DE' },
+            { id: 'es', en: 'Spanish', vi: 'Tiếng Tây Ban Nha', code: 'es-ES' },
+            { id: 'fr', en: 'French', vi: 'Tiếng Pháp', code: 'fr-FR' },
+            { id: 'ko', en: 'Korean', vi: 'Tiếng Hàn', code: 'ko-KR' }
+        ];
+
+        const LEVELS = [
+            { id: 'A1-A2', en: 'Beginner (A1-A2)', vi: 'Sơ cấp (A1-A2)' },
+            { id: 'B1-B2', en: 'Intermediate (B1-B2)', vi: 'Trung cấp (B1-B2)' },
+            { id: 'C1-C2', en: 'Advanced (C1-C2)', vi: 'Cao cấp (C1-C2)' },
+            { id: 'TOEIC', en: 'TOEIC 900+ Standard (English)', vi: 'Tiêu chuẩn TOEIC 900+ (Tiếng Anh)' },
+            { id: 'IELTS', en: 'IELTS 8.0 - 9.0 Standard (English)', vi: 'Tiêu chuẩn IELTS 8.0 - 9.0 (Tiếng Anh)' },
+            { id: 'N3N4', en: 'JLPT N3 - N4 Standard (Japanese)', vi: 'Tiêu chuẩn JLPT N3 - N4 (Tiếng Nhật)' },
+            { id: 'N2', en: 'JLPT N2 Standard (Japanese)', vi: 'Tiêu chuẩn JLPT N2 (Tiếng Nhật)' },
+            { id: 'N1', en: 'JLPT N1 Standard (Japanese)', vi: 'Tiêu chuẩn JLPT N1 (Tiếng Nhật)' },
+            { id: 'HSK', en: 'HSK 5 - 6 Standard (Chinese)', vi: 'Tiêu chuẩn HSK 5 - 6 (Tiếng Trung)' },
+            { id: 'Goethe', en: 'Goethe-Zertifikat C1/C2 (German)', vi: 'Chứng chỉ Goethe C1/C2 (Tiếng Đức)' }
+        ];
+
+        const TOPICS = [
+            { id: 'daily', en: 'Daily Communication', vi: 'Giao tiếp hàng ngày' },
+            { id: 'leisure', en: 'Leisure & Hobbies', vi: 'Giải trí & Sở thích' },
+            { id: 'travel', en: 'Travel & Tourism', vi: 'Du lịch & Tham quan' },
+            { id: 'business', en: 'Work & Business', vi: 'Công việc & Kinh doanh' },
+            { id: 'interview', en: 'Job Interview', vi: 'Phỏng vấn xin việc' },
+            { id: 'tech', en: 'Technology & Software', vi: 'Công nghệ & Phần mềm' },
+            { id: 'electronics', en: 'Electronics & Hardware', vi: 'Điện tử & Phần cứng' },
+            { id: 'mechanical', en: 'Mechanical Engineering', vi: 'Cơ khí chế tạo' },
+            { id: 'medicine', en: 'Medicine & Healthcare', vi: 'Y tế & Chăm sóc sức khỏe' },
+            { id: 'arts', en: 'Arts & Culture', vi: 'Nghệ thuật & Văn hóa' },
+            { id: 'debate', en: 'Casual Debate', vi: 'Tranh luận thông thường' }
+        ];
+
+        const UI_TEXT = {
+            en: {
+                title: "AI Language Professor", subtitle: "Master 4 Skills: Listening, Speaking, Reading, and Writing",
+                nativeLang: "Your Native Language", targetLang: "Language to Learn",
+                level: "Target Proficiency", topic: "Conversation Topic",
+                startBtn: "Start Practice Session",
+                listening: "Listening", speaking: "Speaking", reading: "Reading", writing: "Writing",
+                endBtn: "End", profNotes: "Professor's Notes",
+                typePlaceholder: "Type or speak in", listenPlaceholder: "Listening... Speak now",
+                errSameLang: "Please select different Native and Target languages.",
+                errMicSupport: "Your browser does not support Speech Recognition. Try Chrome or Edge.",
+                errMicDenied: "Microphone access denied. Please allow it in browser settings.",
+                errApi: "Failed to connect to the Professor. Please check connection and try again.",
+                errTTS: "Your browser does not support text-to-speech.",
+                apiKeyLabel: "Gemini API Key (Required)",
+                apiKeyHelp: "You need a free Google API Key for this to work. Get it at:",
+                errEmptyKey: "Please enter your Gemini API Key before starting.",
+                apiKeyPlaceholder: "Enter your API Key (starts with AIzaSy...)"
+            },
+            vi: {
+                title: "Giáo Sư Ngôn Ngữ AI", subtitle: "Làm chủ 4 Kỹ năng: Nghe, Nói, Đọc, và Viết",
+                nativeLang: "Ngôn ngữ mẹ đẻ của bạn", targetLang: "Ngôn ngữ bạn muốn học",
+                level: "Mục tiêu trình độ", topic: "Chủ đề hội thoại",
+                startBtn: "Bắt đầu Buổi học",
+                listening: "Luyện Nghe", speaking: "Luyện Nói", reading: "Luyện Đọc", writing: "Luyện Viết",
+                endBtn: "Kết thúc", profNotes: "Nhận xét của Giáo sư",
+                typePlaceholder: "Nhắn tin hoặc nói bằng", listenPlaceholder: "Đang nghe... Hãy nói bây giờ",
+                errSameLang: "Vui lòng chọn Ngôn ngữ mẹ đẻ và Ngôn ngữ muốn học khác nhau.",
+                errMicSupport: "Trình duyệt của bạn không hỗ trợ nhận diện giọng nói. Thử dùng Chrome hoặc Edge.",
+                errMicDenied: "Đã từ chối quyền truy cập Micro. Vui lòng cấp quyền trong cài đặt.",
+                errApi: "Mất kết nối với Giáo sư. Vui lòng kiểm tra mạng và thử lại.",
+                errTTS: "Trình duyệt của bạn không hỗ trợ đọc văn bản (Text-to-Speech).",
+                apiKeyLabel: "Khóa API Gemini (Bắt buộc)",
+                apiKeyHelp: "Bạn cần có API Key miễn phí từ Google để phần mềm hoạt động. Lấy tại:",
+                errEmptyKey: "Vui lòng nhập API Key Gemini trước khi bắt đầu.",
+                apiKeyPlaceholder: "Nhập API Key của bạn (bắt đầu bằng AIzaSy...)"
+            }
+        };
+
+        // --- STATE QUẢN LÝ ---
+        let uiLang = 'vi';
+        let isTyping = false;
+        let isListening = false;
+        let messages = [];
+        let speakingId = null;
+
+        // --- KHỞI TẠO DOM & EVENTS ---
+        const DOM = {
+            setupView: document.getElementById('setup-view'),
+            chatView: document.getElementById('chat-view'),
+            nativeSelect: document.getElementById('config-native'),
+            targetSelect: document.getElementById('config-target'),
+            levelSelect: document.getElementById('config-level'),
+            topicSelect: document.getElementById('config-topic'),
+            chatMessages: document.getElementById('chat-messages'),
+            chatInput: document.getElementById('chat-input'),
+            typingIndicator: document.getElementById('typing-indicator'),
+            errorContainer: document.getElementById('error-container'),
+            errorText: document.getElementById('error-text'),
+            btnMic: document.getElementById('btn-mic'),
+            iconMic: document.getElementById('icon-mic'),
+            btnSend: document.getElementById('btn-send'),
+            apiKeyInput: document.getElementById('api-key-input')
+        };
+
+        // --- NHẬN DIỆN GIỌNG NÓI (SPEECH TO TEXT) ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+
+            recognition.onresult = (event) => {
+                let finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    }
+                }
+                if (finalTranscript) {
+                    DOM.chatInput.value = (DOM.chatInput.value + ' ' + finalTranscript).trim();
+                    updateInputState();
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Lỗi Microphone:", event.error);
+                setIsListening(false);
+                if (event.error === 'not-allowed') {
+                    alert(UI_TEXT[uiLang].errMicDenied);
+                }
+            };
+
+            recognition.onend = () => {
+                setIsListening(false);
+            };
+        }
+
+        function toggleListening() {
+            if (!recognition) {
+                alert(UI_TEXT[uiLang].errMicSupport);
+                return;
+            }
+
+            if (isListening) {
+                recognition.stop();
+                setIsListening(false);
+            } else {
+                const targetLangObj = LANGUAGES.find(l => l.id === DOM.targetSelect.value);
+                recognition.lang = targetLangObj.code;
+                try {
+                    recognition.start();
+                    setIsListening(true);
+                } catch(e) {
+                    console.log("Đang bắt đầu mic...", e);
+                }
+            }
+        }
+
+        function setIsListening(state) {
+            isListening = state;
+            if (state) {
+                DOM.btnMic.classList.add('bg-red-100', 'text-red-600', 'animate-pulse', 'ring-2', 'ring-red-400');
+                DOM.btnMic.classList.remove('bg-gray-100', 'text-gray-500', 'hover:bg-gray-200');
+                DOM.iconMic.classList.remove('fa-microphone-lines');
+                DOM.iconMic.classList.add('fa-microphone');
+                DOM.chatInput.placeholder = UI_TEXT[uiLang].listenPlaceholder;
+                DOM.chatInput.classList.add('border-red-300', 'bg-red-50');
+            } else {
+                DOM.btnMic.classList.remove('bg-red-100', 'text-red-600', 'animate-pulse', 'ring-2', 'ring-red-400');
+                DOM.btnMic.classList.add('bg-gray-100', 'text-gray-500', 'hover:bg-gray-200');
+                DOM.iconMic.classList.add('fa-microphone-lines');
+                DOM.iconMic.classList.remove('fa-microphone');
+                
+                const targetObj = LANGUAGES.find(l => l.id === DOM.targetSelect.value);
+                DOM.chatInput.placeholder = `${UI_TEXT[uiLang].typePlaceholder} ${targetObj[uiLang]}...`;
+                DOM.chatInput.classList.remove('border-red-300', 'bg-red-50');
+            }
+        }
+
+        // --- ĐỌC VĂN BẢN (TEXT TO SPEECH) ---
+        function handleSpeak(id, text) {
+            if (!('speechSynthesis' in window)) {
+                alert(UI_TEXT[uiLang].errTTS);
+                return;
+            }
+            if (speakingId === id) {
+                window.speechSynthesis.cancel();
+                speakingId = null;
+                renderMessages(); // Cập nhật lại UI nút bấm
+                return;
+            }
+            window.speechSynthesis.cancel(); 
+            
+            const targetLangObj = LANGUAGES.find(l => l.id === DOM.targetSelect.value);
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = targetLangObj.code;
+            utterance.rate = 0.9;
+            utterance.onend = () => { speakingId = null; renderMessages(); };
+            utterance.onerror = () => { speakingId = null; renderMessages(); };
+
+            speakingId = id;
+            window.speechSynthesis.speak(utterance);
+            renderMessages(); // Cập nhật UI nút bấm
+        }
+
+        // --- QUẢN LÝ GIAO DIỆN (UI) ---
+        function setUiLang(lang) {
+            uiLang = lang;
+            
+            // Đổi màu nút ngôn ngữ
+            document.getElementById('btn-lang-vi').className = lang === 'vi' ? 'px-3 py-1 text-sm font-medium rounded-md transition-all bg-white text-indigo-600 shadow-sm' : 'px-3 py-1 text-sm font-medium rounded-md transition-all text-gray-500 hover:text-gray-700';
+            document.getElementById('btn-lang-en').className = lang === 'en' ? 'px-3 py-1 text-sm font-medium rounded-md transition-all bg-white text-indigo-600 shadow-sm' : 'px-3 py-1 text-sm font-medium rounded-md transition-all text-gray-500 hover:text-gray-700';
+
+            // Cập nhật Text tĩnh
+            const t = UI_TEXT[lang];
+            
+            // Dùng các biểu thức if để kiểm tra, tránh lỗi null reference nếu DOM chưa sẳn sàng
+            if(document.getElementById('ui-title')) document.getElementById('ui-title').innerText = t.title;
+            if(document.getElementById('ui-subtitle')) document.getElementById('ui-subtitle').innerText = t.subtitle;
+            if(document.getElementById('ui-nativeLang')) document.getElementById('ui-nativeLang').innerText = t.nativeLang;
+            if(document.getElementById('ui-targetLang')) document.getElementById('ui-targetLang').innerText = t.targetLang;
+            if(document.getElementById('ui-level')) document.getElementById('ui-level').innerText = t.level;
+            if(document.getElementById('ui-topic')) document.getElementById('ui-topic').innerText = t.topic;
+            if(document.getElementById('ui-startBtn')) document.getElementById('ui-startBtn').innerText = t.startBtn;
+            if(document.getElementById('ui-skill-list')) document.getElementById('ui-skill-list').innerText = t.listening;
+            if(document.getElementById('ui-skill-speak')) document.getElementById('ui-skill-speak').innerText = t.speaking;
+            if(document.getElementById('ui-skill-read')) document.getElementById('ui-skill-read').innerText = t.reading;
+            if(document.getElementById('ui-skill-write')) document.getElementById('ui-skill-write').innerText = t.writing;
+            if(document.getElementById('ui-endBtn')) document.getElementById('ui-endBtn').innerText = t.endBtn;
+            
+            if(document.getElementById('ui-apiKeyLabel')) document.getElementById('ui-apiKeyLabel').innerText = t.apiKeyLabel; 
+            if(document.getElementById('ui-apiKeyHelp')) document.getElementById('ui-apiKeyHelp').innerText = t.apiKeyHelp;     
+            if(DOM.apiKeyInput) DOM.apiKeyInput.placeholder = t.apiKeyPlaceholder;                     
+
+            // Cập nhật Options Select
+            updateSelects();
+            
+            // Cập nhật Placeholder
+            if(!isListening && DOM.chatInput) {
+                const targetObj = LANGUAGES.find(l => l.id === DOM.targetSelect.value);
+                if(targetObj) DOM.chatInput.placeholder = `${t.typePlaceholder} ${targetObj[lang]}...`;
+            }
+            
+            renderMessages(); // Re-render để dịch chữ "Professor's Notes" nếu có
+        }
+
+        function updateSelects() {
+            if(!DOM.nativeSelect) return;
+            
+            // Lưu lại giá trị cũ
+            const vNat = DOM.nativeSelect.value || 'vi';
+            const vTar = DOM.targetSelect.value || 'en';
+            const vLev = DOM.levelSelect.value || 'B1-B2';
+            const vTop = DOM.topicSelect.value || 'daily';
+
+            DOM.nativeSelect.innerHTML = LANGUAGES.map(l => `<option value="${l.id}">${l[uiLang]}</option>`).join('');
+            DOM.targetSelect.innerHTML = LANGUAGES.map(l => `<option value="${l.id}">${l[uiLang]}</option>`).join('');
+            DOM.levelSelect.innerHTML = LEVELS.map(l => `<option value="${l.id}">${l[uiLang]}</option>`).join('');
+            DOM.topicSelect.innerHTML = TOPICS.map(l => `<option value="${l.id}">${l[uiLang]}</option>`).join('');
+
+            // Phục hồi giá trị
+            DOM.nativeSelect.value = vNat;
+            DOM.targetSelect.value = vTar;
+            DOM.levelSelect.value = vLev;
+            DOM.topicSelect.value = vTop;
+        }
+
+        function updateInputState() {
+            // Tự động điều chỉnh chiều cao textarea
+            DOM.chatInput.style.height = 'auto';
+            DOM.chatInput.style.height = (DOM.chatInput.scrollHeight) + 'px';
+            
+            const hasText = DOM.chatInput.value.trim().length > 0;
+            if (hasText && !isTyping) {
+                DOM.btnSend.classList.replace('bg-gray-100', 'bg-indigo-600');
+                DOM.btnSend.classList.replace('text-gray-400', 'text-white');
+                DOM.btnSend.disabled = false;
+            } else {
+                DOM.btnSend.classList.replace('bg-indigo-600', 'bg-gray-100');
+                DOM.btnSend.classList.replace('text-white', 'text-gray-400');
+                DOM.btnSend.disabled = true;
+            }
+        }
+
+        DOM.chatInput.addEventListener('input', updateInputState);
+
+        // --- LUỒNG HOẠT ĐỘNG CHAT ---
+        function startChat() {
+            const currentKey = DOM.apiKeyInput.value.trim();
+            if (!currentKey) {
+                alert(UI_TEXT[uiLang].errEmptyKey);
+                DOM.apiKeyInput.focus();
+                return;
+            }
+            localStorage.setItem('saved_gemini_api_key', currentKey); // Lưu lại để lần sau không phải nhập
+
+            if (DOM.nativeSelect.value === DOM.targetSelect.value) {
+                alert(UI_TEXT[uiLang].errSameLang);
+                return;
+            }
+
+            // Cập nhật Header Chat
+            const targetObj = LANGUAGES.find(l => l.id === DOM.targetSelect.value);
+            const levelObj = LEVELS.find(l => l.id === DOM.levelSelect.value);
+            document.getElementById('chat-header-lang').innerText = targetObj[uiLang];
+            document.getElementById('chat-header-level').innerText = levelObj[uiLang];
+            DOM.chatInput.placeholder = `${UI_TEXT[uiLang].typePlaceholder} ${targetObj[uiLang]}...`;
+
+            DOM.setupView.classList.add('hidden');
+            DOM.chatView.classList.remove('hidden');
+            DOM.chatView.classList.add('flex');
+            
+            messages = [];
+            renderMessages();
+            fetchAiResponse(true); // Gửi câu chào mừng
+        }
+
+        function stopChat() {
+            DOM.chatView.classList.add('hidden');
+            DOM.chatView.classList.remove('flex');
+            DOM.setupView.classList.remove('hidden');
+            
+            if (isListening && recognition) recognition.stop();
+            window.speechSynthesis.cancel();
+            speakingId = null;
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage(e);
+            }
+        }
+
+        async function handleSendMessage(e) {
+            if(e) e.preventDefault();
+            const text = DOM.chatInput.value.trim();
+            if (!text || isTyping) return;
+
+            if (isListening && recognition) {
+                recognition.stop();
+                setIsListening(false);
+            }
+
+            const newUserMsg = { id: Date.now(), role: 'user', text: text, rawContent: text };
+            messages.push(newUserMsg);
+            
+            DOM.chatInput.value = '';
+            DOM.chatInput.style.height = 'auto'; // Reset height
+            updateInputState();
+            renderMessages();
+
+            await fetchAiResponse(false);
+        }
+
+        function renderMessages() {
+            DOM.chatMessages.innerHTML = '';
+            
+            messages.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = `flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`;
+                
+                let innerHTML = '';
+                
+                if (msg.role === 'user') {
+                    innerHTML = `
+                        <div class="max-w-[85%] sm:max-w-[80%] rounded-2xl shadow-sm bg-indigo-600 text-white rounded-tr-none px-5 py-3">
+                            <p class="text-base leading-relaxed whitespace-pre-wrap">${escapeHTML(msg.text)}</p>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 ml-3 shrink-0 mt-1">
+                            <i class="fa-regular fa-user text-xs"></i>
+                        </div>
+                    `;
+                } else {
+                    const isSpeaking = speakingId === msg.id;
+                    const btnClass = isSpeaking ? 'bg-indigo-100 text-indigo-600 animate-pulse' : 'text-gray-400 hover:bg-gray-100 hover:text-indigo-500';
+                    const iconClass = isSpeaking ? 'fa-circle-stop' : 'fa-volume-high';
+                    const titleNote = UI_TEXT[uiLang].profNotes;
+
+                    innerHTML = `
+                        <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white mr-3 shrink-0 mt-1">
+                            <i class="fa-solid fa-robot text-xs"></i>
+                        </div>
+                        <div class="max-w-[85%] sm:max-w-[80%] rounded-2xl shadow-sm bg-white border border-gray-100 rounded-tl-none overflow-hidden">
+                            <div class="flex flex-col">
+                                <div class="p-4 sm:p-5 pb-4 bg-white relative group">
+                                    <p class="text-gray-800 text-base sm:text-lg leading-relaxed pr-8">${escapeHTML(msg.text)}</p>
+                                    <button onclick="handleSpeak(${msg.id}, '${escapeHTML(msg.text).replace(/'/g, "\\'")}')" class="absolute top-4 right-4 p-2 rounded-full transition-all ${btnClass}">
+                                        <i class="fa-solid ${iconClass} text-lg"></i>
+                                    </button>
+                                </div>
+                                <div class="px-4 sm:px-5 py-3 bg-gray-50 border-t border-b border-gray-100 text-sm text-gray-500 italic flex items-start">
+                                    <i class="fa-solid fa-globe mr-2 mt-0.5 shrink-0 opacity-50"></i>
+                                    <span>${escapeHTML(msg.translation)}</span>
+                                </div>
+                                <div class="p-4 sm:p-5 bg-[#fff8f1] text-amber-900 border-l-4 border-amber-400">
+                                    <div class="flex items-center font-bold text-amber-800 mb-2 text-sm uppercase tracking-wider">
+                                        <i class="fa-solid fa-book-open mr-2"></i> ${titleNote}
+                                    </div>
+                                    <div class="text-sm leading-relaxed whitespace-pre-wrap opacity-90">${escapeHTML(msg.correction)}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                div.innerHTML = innerHTML;
+                DOM.chatMessages.appendChild(div);
+            });
+
+            // Scroll to bottom
+            DOM.chatMessages.scrollTop = DOM.chatMessages.scrollHeight;
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        // --- KẾT NỐI GEMINI API ---
+        async function fetchAiResponse(isGreeting) {
+            isTyping = true;
+            DOM.typingIndicator.classList.remove('hidden');
+            DOM.errorContainer.classList.add('hidden');
+            DOM.chatInput.disabled = true;
+            updateInputState();
+            DOM.chatMessages.scrollTop = DOM.chatMessages.scrollHeight; // Cuộn xuống khi đang gõ
+
+            const nativeObj = LANGUAGES.find(l => l.id === DOM.nativeSelect.value);
+            const targetObj = LANGUAGES.find(l => l.id === DOM.targetSelect.value);
+            const levelObj = LEVELS.find(l => l.id === DOM.levelSelect.value);
+            const topicObj = TOPICS.find(l => l.id === DOM.topicSelect.value);
+
+            const systemInstruction = `You are an elite language professor. Native in ${targetObj.en}, highly fluent in ${nativeObj.en}. 
+Your student's native language is ${nativeObj.en}. They are practicing ${targetObj.en}.
+Target proficiency level: ${levelObj.en}.
+Conversation topic: ${topicObj.en}.
+
+INSTRUCTIONS:
+1. Act as a conversational partner. ${isGreeting ? `Start a conversation about ${topicObj.en}. Ask an engaging question.` : `Respond naturally.`}
+2. Calibrate your vocabulary and grammar complexity to strictly match ${levelObj.en}.
+3. CAREFULLY analyze the student's message for grammar mistakes, vocabulary misuse, unnatural phrasing, and potential pronunciation issues.
+4. Provide response in strict JSON format.
+
+JSON SCHEMA:
+{
+  "reply": "Your conversational reply in ${targetObj.en}.",
+  "translation": "Direct translation of your reply into ${nativeObj.en}.",
+  "correction": "Detailed explanation of errors, better phrasing suggestions, and pronunciation tips written entirely in ${nativeObj.en}. If perfect, praise them."
+}`;
+
+            let apiHistory = [];
+            
+            // Luôn bắt đầu lịch sử bằng một câu chào (vai trò 'user') để đảm bảo đúng format của Gemini API
+            apiHistory.push({
+                role: 'user',
+                parts: [{ text: `Hello Professor. Let's practice discussing ${topicObj.en}. Please introduce the topic and ask a question.` }]
+            });
+
+            let lastRole = 'user';
+            messages.forEach(msg => {
+                let mappedRole = msg.role === 'user' ? 'user' : 'model';
+                
+                // Tránh lỗi 400 bằng cách gộp các tin nhắn có cùng một vai trò liên tiếp nhau
+                if (mappedRole === lastRole) {
+                    apiHistory[apiHistory.length - 1].parts[0].text += "\n\n" + msg.rawContent;
+                } else {
+                    apiHistory.push({
+                        role: mappedRole,
+                        parts: [{ text: msg.rawContent }]
+                    });
+                    lastRole = mappedRole;
+                }
+            });
+
+            const payload = {
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents: apiHistory,
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            reply: { type: "STRING" },
+                            translation: { type: "STRING" },
+                            correction: { type: "STRING" }
+                        },
+                        required: ["reply", "translation", "correction"]
+                    }
+                }
+            };
+
+            try {
+                let delay = 1000;
+                let data = null;
+                const currentKey = DOM.apiKeyInput.value.trim(); 
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${currentKey}`;
+                
+                // Logic Retry API
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        data = await response.json();
+                        break; // Nếu thành công thì thoát vòng lặp
+                    } catch (err) {
+                        if (i === 4) throw err;
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                    }
+                }
+
+                const responseText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!responseText) throw new Error("Phản hồi không hợp lệ");
+
+                const parsedResponse = JSON.parse(responseText);
+                const newAiMsg = {
+                    id: Date.now() + 1,
+                    role: 'ai',
+                    text: parsedResponse.reply,
+                    translation: parsedResponse.translation,
+                    correction: parsedResponse.correction,
+                    rawContent: responseText 
+                };
+
+                messages.push(newAiMsg);
+                renderMessages();
+
+            } catch (error) {
+                console.error("API Error:", error);
+                DOM.errorText.innerText = UI_TEXT[uiLang].errApi;
+                DOM.errorContainer.classList.remove('hidden');
+            } finally {
+                isTyping = false;
+                DOM.typingIndicator.classList.add('hidden');
+                DOM.chatInput.disabled = false;
+                DOM.chatInput.focus();
+                updateInputState();
+                DOM.chatMessages.scrollTop = DOM.chatMessages.scrollHeight;
+            }
+        }
+
+        // --- KHỞI CHẠY LẦN ĐẦU ---
+        updateSelects();
+        setUiLang('vi'); // Ngôn ngữ mặc định
+        
+        const savedKey = localStorage.getItem('saved_gemini_api_key');
+        if (savedKey && DOM.apiKeyInput) {
+            DOM.apiKeyInput.value = savedKey;
+        }
+        
+    </script>
+</body>
+</html>
